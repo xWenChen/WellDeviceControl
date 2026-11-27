@@ -3,20 +3,22 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+def config = rootProject.ext.androidConfig
+
 android {
-    namespace 'com.wellcherish.wellcameracontrol'
+    namespace config.basePackage
     compileSdk {
-        version = release(36) {
-            minorApiLevel = 1
+        version = release(config.compileSdk) {
+            minorApiLevel = config.compileSdkMinor
         }
     }
 
     defaultConfig {
-        applicationId "com.wellcherish.wellcameracontrol"
-        minSdk 28
-        targetSdk 36
-        versionCode 1
-        versionName "1.0"
+        applicationId config.basePackage
+        minSdk config.minSdk
+        targetSdk config.targetSdk
+        versionCode config.versionCode
+        versionName config.versionName
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -29,8 +31,8 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_11
-        targetCompatibility JavaVersion.VERSION_11
+        sourceCompatibility config.javaVersion
+        targetCompatibility config.javaVersion
     }
     buildFeatures {
         compose true

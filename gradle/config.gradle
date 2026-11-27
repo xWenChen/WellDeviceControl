@@ -1,0 +1,10 @@
+ext.androidConfig = [
+    javaVersion    : JavaVersion.VERSION_11,
+    compileSdk     : 36,
+    compileSdkMinor: 1,
+    minSdk         : 28,
+    targetSdk      : 36,
+    basePackage    : 'com.wellcherish.wellcameracontrol',
+    versionCode    : 1,
+    versionName    : '1.0'
+]
