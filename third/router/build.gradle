@@ -1,0 +1,18 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+def config = rootProject.ext.androidConfig
+
+android {
+    namespace "${config.basePackage}.third.router"
+    compileSdk {
+        version = release(config.compileSdk) {
+            minorApiLevel = config.compileSdkMinor
+        }
+    }
+
+    defaultConfig {
+        minSdk config.minSdk
+    }
+}
