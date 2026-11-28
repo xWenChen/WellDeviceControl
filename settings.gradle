@@ -35,5 +35,7 @@ dependencyResolutionManagement {
 
 rootProject.name = "WellCameraControl"
 include ':app'
+include ':common', ':common:common-ui'
 include ':core', ':core:debugtool', ':core:debugtool:ui', ':core:debugtool:router'
 include ':third', ':third:router', ':third:router:annotation', ':third:router:processor'
+include ':third:connect'

@@ -1,0 +1,35 @@
+<manifest xmlns:tools="http://schemas.android.com/tools"
+    xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Android 11 (API 30) 及以下传统蓝牙权限 -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+
+    <!-- Android 11 及以下扫描 BLE 通常需要定位权限（Android 10+ 扫描往往需要 FINE） -->
+    <uses-permission
+        android:name="android.permission.ACCESS_COARSE_LOCATION"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.ACCESS_FINE_LOCATION"
+        android:maxSdkVersion="30" />
+
+    <!-- Android 12 (API 31) 及以上新蓝牙权限 -->
+    <!-- 若不通过 BLE 扫描推算物理位置，务必加上 neverForLocation -->
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_SCAN"
+        android:usesPermissionFlags="neverForLocation"
+        tools:targetApi="31" />
+
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!-- 仅当 App 需要作为外设向外广播 BLE 数据时才需要 -->
+    <!-- <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" /> -->
+
+    <!-- 若 App 仅在支持 BLE 的设备上安装，可声明（设 required="false" 可兼容部分非 BLE 设备） -->
+    <uses-feature
+        android:name="android.hardware.bluetooth_le"
+        android:required="true" />
+</manifest>

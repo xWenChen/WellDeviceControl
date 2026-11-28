@@ -1,0 +1,19 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+// 沿用项目统一的命名空间前缀和 Android SDK 版本。
+def config = rootProject.ext.androidConfig
+
+android {
+    namespace "${config.basePackage}.common.ui"
+    compileSdk {
+        version = release(config.compileSdk) {
+            minorApiLevel = config.compileSdkMinor
+        }
+    }
+
+    defaultConfig {
+        minSdk config.minSdk
+    }
+}
