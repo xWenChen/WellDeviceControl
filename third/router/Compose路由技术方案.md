@@ -52,10 +52,10 @@ sequenceDiagram
     participant H as 导航宿主
     participant P as 目的地
     alt 字符串入口
-        C->>R: openForResult("/cameras/42/preset?channel=2")
+        C->>R: page(uri).goForResult(PresetResultContract)
         R->>R: 匹配模板并构造 PresetArgs
     else 类型化入口
-        C->>R: openForResult(PresetArgs(...))
+        C->>R: page(CameraRoutes.Preset).withParam { ... }.goForResult()
         R->>R: 查找同一目的地绑定
     end
     alt 路径未知或参数非法
@@ -126,7 +126,7 @@ KSP 可从函数签名推导参数类和结果类，省去注解内重复的 `ar
 
 ### C．Compose Destinations 复用现成代码生成
 
-使用库提供的页面注解、类型化 direction、导航图和结果传递能力。应用层维护 `Router.open(uri)`，把稳定路径转换成库生成的 direction，并在提交导航前执行拦截器。内部类型化入口也走相同的拦截逻辑。若采用库本身的深链约定，尽量复用其声明，避免两份路径表产生差异。[Compose Destinations](https://github.com/raamcosta/compose-destinations)
+使用库提供的页面注解、类型化 direction、导航图和结果传递能力。应用层维护 `Router.page(uri).go()`，把稳定路径转换成库生成的 direction，并在提交导航前执行拦截器。内部类型化入口也走相同的拦截逻辑。若采用库本身的深链约定，尽量复用其声明，避免两份路径表产生差异。[Compose Destinations](https://github.com/raamcosta/compose-destinations)
 
 引入前核对项目所用 Kotlin、KSP、Navigation Compose 与目标库版本，并确认该版本对 Bottom Sheet 和跨模块结果的支持。若仍需自定义生成器来实现大部分页面声明，方案 A 的依赖关系更简单。
 
@@ -155,6 +155,54 @@ KSP 可从函数签名推导参数类和结果类，省去注解内重复的 `ar
 3. **按需增加全自动聚合。** 各模块按构建 variant 发布索引，包含模块表限定名、路径模板和来源。app 的 Gradle 任务消费匹配 variant 的索引，校验冲突并生成直接引用各模块表的 AppRoutes，将其接入对应编译任务。这样可以把跨模块冲突提前到构建期，也无需假设 app 的 KSP 能遍历依赖模块的源函数。
 4. **确定匹配优先级。** 将 `/cameras/{id}` 与 `/cameras/{name}` 视为等价模板并报错。对 `/cameras/new` 与 `/cameras/{id}` 可以约定固定路径段优先，并在 URI 入口和调试工具中共用同一规则。
 5. **核对 R8 入口。** 生成代码直接引用页面、拦截器工厂和具体 serializer。路由分发本身通常无需整包保留。若增加按类名反射、运行时发现或多态序列化，按实际入口评估库的 consumer rules。
+
+## 七、面向调用方的链式接口
+
+chenenyu/Router 的调用步骤是创建请求、添加参数、执行跳转。原库使用 `Router.build(path)`、`with(key, value)` 和 `go(context)`，也支持 requestCode 和状态回调。本项目沿用链式结构，将入口命名为 `page`，用 Kotlin 接收者 lambda 配置参数，由绑定当前窗口的 Router 实例提供宿主。以下 `Router` 表示该实例；组件从宿主取得实例，在点击事件所属的协程中执行终结调用。[chenenyu/Router 基本用法](https://github.com/chenenyu/Router#基本用法)
+
+```kotlin
+// 内部业务调用。CameraRoutes.Preset 携带参数和结果类型。
+val status = Router.page(CameraRoutes.Preset).withParam {
+    cameraId = selectedCameraId
+    channel = selectedChannel
+}.go()
+
+// 动态字符串调用。显式类型让编辑器能补全 lambda 内的字段。
+val outcome = Router.page(CameraPaths.Preset).withParam<PresetParam> {
+    cameraId = selectedCameraId
+}.goForResult(PresetResultContract)
+
+// 已经带齐参数的外部 URI。
+val deepLinkStatus = Router.page(incomingUriString).go()
+```
+
+**普通字符串无法让 Kotlin 推导页面专属的 PARAM。** 即使传入字符串字面量，KSP 生成的运行时路由表也无法改变 Kotlin 的调用点类型推导。要精确写成 `.withParam { cameraId = … }`，推荐第一种写法；要保留纯字符串和强类型接收者，使用第二种写法。即使当前只有一个页面，也应保留该区分，避免添加第二个页面时出现重载歧义。
+
+| 接口契约 | 行为 |
+| --- | --- |
+| `page(key: RouteKey<P, R>): TypedRequest<P, R>` | key 声明稳定路径、参数配置器类型及结果契约；调用方只依赖契约模块 |
+| `TypedRequest<P, R>.withParam(block: P.() -> Unit)` | 返回配置后的同型请求；多次配置按声明顺序执行 |
+| `page(path: String): PathRequest` | 接受注册模板或具体 URI；模板调用可在 DSL 中补齐占位字段 |
+| `PathRequest.withParam<P>(block: P.() -> Unit)` | 返回配置后的 PathRequest；用 inline reified 薄封装记录 P 的类型与配置操作，匹配后核对配置器类型才执行 block |
+| `suspend go(): RouteStatus` | 等待拦截与入栈提交，返回 Opened 或具体失败原因；不等待用户关闭页面 |
+| `suspend goForResult(): RouteOutcome<R>` | 类型化请求从 key 取得结果契约；字符串请求采用带 `ResultContract<R>` 参数的重载，在入栈前校验 |
+
+**参数构造规则。** `P` 是可写的配置器，如 `PresetParam`；页面实际接收不可变的 `@Serializable PresetArgs`。首版在契约模块手写配置器和 key，业务模块 KSP 负责页面绑定，避免调用方为了访问 UI 模块生成的类型而反向依赖 UI。配置器记录各字段是否已设置；生成绑定先读取具体 URI 中提供的字段，再依次应用 DSL 设置。查询参数允许显式覆盖，具体路径段中的身份字段若与 DSL 冲突则返回 InvalidArgs。注册模板仅提供字段名。最后检查必填项，一次性构造 Args；缺省字段与 Args 构造器共用契约模块的默认值。无论哪种入口，每次执行都创建新配置器。
+
+## 八、据此生成代码的实施流程
+
+首版按方案 A 和显式模块安装实施。方案 B、C 保留为替代设计。建议逐步生成下列交付物，每步均可通过源码、调用点和依赖关系进行静态核对。
+
+| 顺序 | 交付物 | 实施要求和验收点 |
+| --- | --- | --- |
+| 1 | 契约与注解 | 在公共 API 中定义 RouteKey、ResultContract、状态与结果类型。在业务 contract 定义 PresetArgs、PresetParam、PresetResult、PresetResultContract 和 CameraRoutes.Preset。页面注解增加必填的 key 类型引用，例如 `key = PresetKey::class`；PresetKey 为实现 RouteKey 的 object，CameraRoutes.Preset 引用同一对象。路径常量由注解和 key 共享。 |
+| 2 | 请求构建器 | 实现第七节两种 page 重载，将配置操作存入新的请求对象；构建请求不触发导航。终结时才解析模板或 URI、核对 P 和结果契约、应用 DSL 并构造 Args。显式区分未知路径、参数不合法、契约不匹配、宿主不可用、拦截拒绝。 |
+| 3 | 处理器与生成物 | 实现并注册 KSP 的 SymbolProcessorProvider，业务 UI 模块通过 ksp 配置引用处理器。校验 key 对应的 Args、配置器和结果类型与页面声明一致；为此让 RouteKey 的契约同时暴露 Args 类型标记或 serializer。生成页面绑定、URI 字段转换与模块表，直接调用页面函数。在编译诊断中指出有问题的声明和字段。 |
+| 4 | 初始化与导航宿主 | app 安装模块表并检查冲突，在窗口内创建 Router 并绑定 NavHost；向页面提供同一窗口的实例。所有入口走相同拦截链，在主线程提交导航。首版 Sheet 使用独立导航条目并关联宿主；用户关闭操作统一完成该条目。 |
+| 5 | 结果与生命周期 | 在提交前记录调用条目和请求 ID；提交失败时清理登记。实现完成、取消、重定向、调用方离栈和进程恢复；恢复走待消费结果入口。重复关闭只完成一次，协程取消继续传播。 |
+| 6 | 接入与静态验收 | 对照第七节三个调用逐一追踪到同一绑定；核对错误配置器不会执行 lambda、必填缺失不会入栈、同路径两个实例的结果分别交付。核对全屏、Dialog、Sheet 的注册分支、返回路径、动画策略、脱敏日志和 R8 直接引用。遵守仓库规则，编译与运行由开发者手动进行。 |
+
+后续若要求新增业务模块后连 app 安装代码也自动更新，再实施第六节的 Gradle 聚合。上述公共调用接口可继续沿用。
 
 ## 参考与核对范围
 
