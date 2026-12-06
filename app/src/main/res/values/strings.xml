@@ -1,4 +1,6 @@
 <resources>
     <string name="app_name">WellCameraControl</string>
     <string name="home">首页</string>
+    <string name="home_controller">我是控制端</string>
+    <string name="home_device">我是设备端</string>
 </resources>

@@ -1,33 +1,87 @@
 package com.wellcherish.wellcameracontrol.feature.home
 
-import androidx.compose.foundation.layout.Box
+import android.content.res.Configuration
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import com.wellcherish.wellcameracontrol.R
 import com.wellcherish.wellcameracontrol.common.ui.TitleBar
+import com.wellcherish.wellcameracontrol.common.ui.theme.AppTheme
+import com.wellcherish.wellcameracontrol.third.log.WLog
 
+/**
+ * 首页角色按钮之间以及内容区边缘的留白。
+ */
+private val HomeSpacing = 16.dp
+
+/**
+ * 记录首页角色选择事件的日志标签。
+ */
+private const val HOME_TAG = "HomePage"
+
+/**
+ * 在首页内容区中央提供控制端和设备端两个角色入口。
+ * @param title 首页标题栏显示的文字。
+ * @param controlText 控制端按钮的标签。
+ * @param deviceText 设备端按钮的标签。
+ */
 @Composable
-fun HomePage() {
+fun HomePage(
+    title: String = stringResource(R.string.home),
+    controlText: String = stringResource(R.string.home_controller),
+    deviceText: String = stringResource(R.string.home_device)
+) {
+    // 首页背景和内容随当前主题变化。
     val colorScheme = MaterialTheme.colorScheme
     Scaffold(
         modifier = Modifier.fillMaxSize(),
-        containerColor = colorScheme.background,
-        contentColor = colorScheme.onBackground,
+        containerColor = colorScheme.surface,
+        contentColor = colorScheme.onSurface,
         topBar = {
-            TitleBar(stringResource(R.string.home)) { }
+            TitleBar(title) {
+                // 首页是根页面，无上一级页面。
+            }
         }
     ) { innerPadding ->
-        Box(
+        // innerPadding 为标题栏和系统栏预留空间。
+        Column(
             modifier = Modifier.fillMaxSize()
                 .padding(innerPadding)
-                .padding()
+                .padding(HomeSpacing),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(HomeSpacing, Alignment.CenterVertically)
         ) {
-
+            HomeRoleButton(controlText) {
+                WLog.i(HOME_TAG, "用户选择控制端")
+            }
+            HomeRoleButton(deviceText) {
+                WLog.i(HOME_TAG, "用户选择设备端")
+            }
         }
+    }
+}
+
+/**
+ * 使用本地主题配色预览首页的角色选择布局。
+ */
+@Preview(showBackground = true)
+@Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)
+@Composable
+private fun HomePagePreview() {
+    AppTheme {
+        HomePage(
+            "这是标题",
+            "我是控制端",
+            "我是设备端"
+        )
     }
 }

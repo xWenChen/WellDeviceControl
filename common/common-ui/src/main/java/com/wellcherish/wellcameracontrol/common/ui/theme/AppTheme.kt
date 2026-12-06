@@ -64,10 +64,16 @@ private val FallbackDarkColorScheme = darkColorScheme(
     outline = Color(0xFF919283)
 )
 
+/**
+ * 默认应用项目的绿色配色，并随系统切换深浅模式。
+ * @param darkTheme 是否使用深色配色。
+ * @param dynamicColor 是否在支持的系统上使用壁纸动态取色。
+ * @param content 使用此主题的界面内容。
+ */
 @Composable
 fun AppTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = true,
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val colorScheme = when {
