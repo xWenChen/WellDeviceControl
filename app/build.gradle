@@ -41,6 +41,8 @@ android {
 
 dependencies {
     implementation project(':third:connect')
+    implementation project(':third:log')
+    implementation project(':common:common-ui')
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.activity.compose
     implementation libs.androidx.compose.material3

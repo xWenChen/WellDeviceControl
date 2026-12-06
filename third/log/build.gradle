@@ -1,0 +1,26 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+/**
+ * 使用项目统一的包名和 SDK 配置。
+ */
+def config = rootProject.ext.androidConfig
+
+android {
+    namespace "${config.basePackage}.third.log"
+    compileSdk {
+        version = release(config.compileSdk) {
+            minorApiLevel = config.compileSdkMinor
+        }
+    }
+
+    defaultConfig {
+        minSdk config.minSdk
+        consumerProguardFiles 'consumer-rules.pro'
+    }
+}
+
+dependencies {
+    implementation(libs.tencent.mars.xlog)
+}

@@ -52,11 +52,6 @@ private val ActionButtonHeight = 48.dp
 private val ActionButtonSpacing = 8.dp
 
 /**
- * 两种按钮使用相同的水平内边距，为文案保留一致的可用宽度。
- */
-private val ActionButtonPadding = PaddingValues(horizontal = 8.dp)
-
-/**
  * 显示带标题、可滚动正文和操作按钮的确认弹窗。调用方负责维护弹窗的显示状态。
  *
  * @param title 弹窗顶部居中显示的标题。
@@ -147,32 +142,27 @@ fun ConfirmDialog(
                         .weight(1f, fill = false)
                         .width(ActionButtonWidth)
                         .height(ActionButtonHeight)
-                    if (cancelText != null) {
-                        TextButton(
-                            onClick = onDismiss,
-                            modifier = actionModifier,
-                            contentPadding = ActionButtonPadding,
-                            colors = ButtonDefaults.textButtonColors(
-                                contentColor = colorScheme.primary
-                            )
-                        ) {
-                            Text(text = cancelText, textAlign = TextAlign.Center)
-                        }
-                    }
-                    Button(
+
+                    ConfirmDialogButton(
                         modifier = actionModifier,
-                        contentPadding = ActionButtonPadding,
+                        buttonText = cancelText,
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = colorScheme.primary
+                        ),
+                        onClick = onDismiss,
+                    )
+                    ConfirmDialogButton(
+                        modifier = actionModifier,
+                        buttonText = confirmText,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = confirmButtonColor,
+                            contentColor = confirmButtonTextColor
+                        ),
                         onClick = {
                             onConfirm()
                             onDismiss()
                         },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = confirmButtonColor,
-                            contentColor = confirmButtonTextColor
-                        )
-                    ) {
-                        Text(text = confirmText, textAlign = TextAlign.Center)
-                    }
+                    )
                 }
             }
         }
