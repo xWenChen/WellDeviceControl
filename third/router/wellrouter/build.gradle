@@ -1,0 +1,25 @@
+plugins {
+    alias(libs.plugins.android.library)
+}
+
+/**
+ * 复用项目的基础包名和 Android SDK 版本。
+ */
+def config = rootProject.ext.androidConfig
+
+android {
+    namespace "${config.basePackage}.third.router.wellrouter"
+    compileSdk {
+        version = release(config.compileSdk) {
+            minorApiLevel = config.compileSdkMinor
+        }
+    }
+
+    defaultConfig {
+        minSdk config.minSdk
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.navigation.compose)
+}
