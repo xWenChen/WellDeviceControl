@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.common.ui
+package com.wellcherish.welldevicecontrol.common.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -14,7 +14,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import android.content.res.Configuration
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.tooling.preview.Preview
-import com.wellcherish.wellcameracontrol.common.ui.theme.AppTheme
+import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
 
 /**
  * 使用主题主色容器绘制居中标题栏，标题和返回箭头使用配套的前景色。

@@ -33,7 +33,7 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WellCameraControl"
+rootProject.name = "WellDeviceControl"
 include ':app'
 include ':common', ':common:common-ui'
 include ':core', ':core:debugtool', ':core:debugtool:ui', ':core:debugtool:router'

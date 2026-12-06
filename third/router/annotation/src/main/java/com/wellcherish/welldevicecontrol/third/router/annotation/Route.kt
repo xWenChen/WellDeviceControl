@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.third.router.annotation
+package com.wellcherish.welldevicecontrol.third.router.annotation
 
 /**
  * 指定页面路由。

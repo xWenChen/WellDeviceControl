@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.third.connect.ble
+package com.wellcherish.welldevicecontrol.third.connect.ble
 
 import android.Manifest
 import android.app.Activity

@@ -4,7 +4,7 @@ ext.androidConfig = [
     compileSdkMinor: 1,
     minSdk         : 28,
     targetSdk      : 36,
-    basePackage    : 'com.wellcherish.wellcameracontrol',
+    basePackage    : 'com.wellcherish.welldevicecontrol',
     versionCode    : 1,
     versionName    : '1.0'
 ]

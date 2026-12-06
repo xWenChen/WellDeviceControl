@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.common.ui.dialog
+package com.wellcherish.welldevicecontrol.common.ui.dialog
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.ButtonColors

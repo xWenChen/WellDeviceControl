@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.feature.home
+package com.wellcherish.welldevicecontrol.feature.home
 
 import android.content.res.Configuration
 import androidx.compose.foundation.layout.Arrangement
@@ -13,10 +13,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.wellcherish.wellcameracontrol.R
-import com.wellcherish.wellcameracontrol.common.ui.TitleBar
-import com.wellcherish.wellcameracontrol.common.ui.theme.AppTheme
-import com.wellcherish.wellcameracontrol.third.log.WLog
+import com.wellcherish.welldevicecontrol.R
+import com.wellcherish.welldevicecontrol.common.ui.TitleBar
+import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
+import com.wellcherish.welldevicecontrol.third.log.WLog
 
 /**
  * 首页角色按钮之间以及内容区边缘的留白。

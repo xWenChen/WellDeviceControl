@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.feature.home
+package com.wellcherish.welldevicecontrol.feature.home
 
 import android.content.res.Configuration
 import androidx.compose.foundation.BorderStroke
@@ -11,8 +11,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.wellcherish.wellcameracontrol.R
-import com.wellcherish.wellcameracontrol.common.ui.theme.AppTheme
+import com.wellcherish.welldevicecontrol.R
+import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
 
 /**
  * 首页角色按钮的轮廓线宽，单位为 dp。

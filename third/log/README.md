@@ -1,6 +1,6 @@
 # :third:log
 
-业务模块添加 `implementation(project(':third:log'))`，导入 `com.wellcherish.wellcameracontrol.third.log.WLog`。在每个使用日志的进程的 `Application.onCreate()` 中先调用 `WLog.initialize(this)`，再记录业务事件。
+业务模块添加 `implementation(project(':third:log'))`，导入 `com.wellcherish.welldevicecontrol.third.log.WLog`。在每个使用日志的进程的 `Application.onCreate()` 中先调用 `WLog.initialize(this)`，再记录业务事件。
 
 ```kotlin
 WLog.d("Camera", "正在连接设备")

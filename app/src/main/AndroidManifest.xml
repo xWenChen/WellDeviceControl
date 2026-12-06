@@ -10,11 +10,11 @@
         android:label="@string/app_name"
         android:roundIcon="@drawable/ic_app_icon"
         android:supportsRtl="true"
-        android:theme="@style/Theme.WellCameraControl">
+        android:theme="@style/Theme.WellDeviceControl">
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.WellCameraControl"
+            android:theme="@style/Theme.WellDeviceControl"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

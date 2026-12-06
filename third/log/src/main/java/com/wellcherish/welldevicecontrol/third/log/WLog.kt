@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol.third.log
+package com.wellcherish.welldevicecontrol.third.log
 
 import android.util.Log as AndroidLog
 

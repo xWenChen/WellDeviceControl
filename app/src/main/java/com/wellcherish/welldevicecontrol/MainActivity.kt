@@ -1,4 +1,4 @@
-package com.wellcherish.wellcameracontrol
+package com.wellcherish.welldevicecontrol
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -7,9 +7,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
-import com.wellcherish.wellcameracontrol.common.ui.theme.AppTheme
-import com.wellcherish.wellcameracontrol.feature.home.HomePage
-import com.wellcherish.wellcameracontrol.third.log.WLog
+import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
+import com.wellcherish.welldevicecontrol.feature.home.HomePage
+import com.wellcherish.welldevicecontrol.third.log.WLog
 
 /**
  * 应用的主窗口入口。
