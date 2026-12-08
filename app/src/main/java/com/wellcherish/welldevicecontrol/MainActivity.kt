@@ -8,7 +8,8 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
-import com.wellcherish.welldevicecontrol.feature.home.HomePage
+import com.wellcherish.welldevicecontrol.feature.home.route.HomeRoute
+import com.wellcherish.welldevicecontrol.third.router.wellrouter.Router
 import com.wellcherish.welldevicecontrol.third.log.WLog
 
 /**
@@ -16,7 +17,7 @@ import com.wellcherish.welldevicecontrol.third.log.WLog
  */
 class MainActivity : ComponentActivity() {
     /**
-     * 初始化主窗口并启用边到边显示。
+     * 初始化主窗口，启用边到边显示，并以首页路由启动导航宿主。
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,7 +36,7 @@ class MainActivity : ComponentActivity() {
         WLog.i(TAG, "主窗口初始化完成")
         setContent {
             AppTheme {
-                HomePage()
+                Router.WDCNavHost(initRoute = HomeRoute)
             }
         }
     }

@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 def config = rootProject.ext.androidConfig
@@ -42,6 +43,7 @@ android {
 dependencies {
     implementation project(':third:connect')
     implementation project(':third:log')
+    implementation project(':third:router:wellrouter')
     implementation project(':common:common-ui')
     implementation platform(libs.androidx.compose.bom)
     implementation libs.androidx.activity.compose
@@ -53,4 +55,7 @@ dependencies {
     implementation libs.androidx.lifecycle.runtime.ktx
     debugImplementation libs.androidx.compose.ui.test.manifest
     debugImplementation libs.androidx.compose.ui.tooling
+    implementation(libs.androidx.navigation.compose)
+    // 若使用类型安全路由（Kotlin Serialization）
+    implementation(libs.kotlinx.serialization.json)
 }
