@@ -6,6 +6,11 @@ import com.wellcherish.welldevicecontrol.third.router.wellrouter.Router
 object AppInitManager {
     const val TAG = "AppInitManager"
 
+    /**
+     * 在应用启动时注册首页路由。
+     * 无参数。
+     * @return 无返回值（Unit）。
+     */
     fun config() {
         Router.registerRoute(HomeRoute)
     }

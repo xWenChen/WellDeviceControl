@@ -15,6 +15,14 @@ import androidx.compose.ui.unit.dp
 private val ActionButtonPadding = PaddingValues(horizontal = 8.dp)
 
 
+/**
+ * 有文案时绘制对话框操作按钮。
+ * @param buttonText 按钮文案，为空或空串时跳过绘制。
+ * @param colors 按钮在各交互状态下使用的颜色。
+ * @param onClick 用户点击按钮时执行的业务操作。
+ * @param modifier 应用于按钮的布局与交互修饰符。
+ * @return 无返回值（Unit）。
+ */
 @Composable
 fun ConfirmDialogButton(
     buttonText: String?,

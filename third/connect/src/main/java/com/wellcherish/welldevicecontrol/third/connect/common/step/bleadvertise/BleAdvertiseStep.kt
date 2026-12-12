@@ -1,11 +1,9 @@
 package com.wellcherish.welldevicecontrol.third.connect.common.step.bleadvertise
 
 import android.annotation.SuppressLint
-import android.bluetooth.BluetoothManager
-import android.bluetooth.le.AdvertiseCallback
-import android.bluetooth.le.AdvertiseSettings
 import androidx.lifecycle.lifecycleScope
-import com.wellcherish.welldevicecontrol.third.connect.common.ble.BleDiscoveryProtocol
+import com.wellcherish.welldevicecontrol.third.connect.common.ble.BleAdvertiseState
+import com.wellcherish.welldevicecontrol.third.connect.common.ble.BleUtils
 import com.wellcherish.welldevicecontrol.third.connect.common.step.IStep
 import com.wellcherish.welldevicecontrol.third.connect.common.step.param.StepGlobalParam
 import com.wellcherish.welldevicecontrol.third.connect.constant.StepError
@@ -13,9 +11,11 @@ import com.wellcherish.welldevicecontrol.third.log.WLog
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.job
 
 /**
  * 发布设备类型广播，等待系统确认后将停止句柄交给业务页面。
@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 class BleAdvertiseStep : IStep<BleAdvertiseStepInput, BleAdvertiseStepOutput> {
     /**
      * 提取广播标识、显示名称和需要被替换的旧任务。
+     * @param globalParam 本次连接流程的页面、配置和前序结果。
+     * @return 从当前流程参数提取的步骤输入。
      */
     override suspend fun globalParamToInput(globalParam: StepGlobalParam): BleAdvertiseStepInput =
         BleAdvertiseStepInput(
@@ -34,7 +36,10 @@ class BleAdvertiseStep : IStep<BleAdvertiseStepInput, BleAdvertiseStepOutput> {
 
     /**
      * 启动页面所属的广播，等待平台返回启动结果。
+     * @param input 本步骤执行所需的输入。
+     * @return 系统确认的广播启动结果，成功时包含可取消的广播任务。
      */
+    @SuppressLint("MissingPermission")
     override suspend fun process(input: BleAdvertiseStepInput): BleAdvertiseStepOutput {
         WLog.d(TAG, "开始发布 BLE 设备广播")
         // ：发出取消信号，并卡住（挂起）当前协程，直到上一个任务真正收尾完成，再继续往下走
@@ -46,7 +51,9 @@ class BleAdvertiseStep : IStep<BleAdvertiseStepInput, BleAdvertiseStepOutput> {
         // 页面销毁时协程自动取消，并注销广播回调。
         val job = input.activity.lifecycleScope.launch(Dispatchers.Main.immediate) {
             try {
-                advertise(input, started)
+                // 当前页面的广播子任务同时持有系统注册与状态订阅。
+                val states = BleUtils.advertise(input.activity, input.uuid, input.advertisedName, coroutineContext.job)
+                observeStartup(states, started)
             } catch (e: Exception) {
                 if (e is CancellationException) {
                     throw e
@@ -59,6 +66,7 @@ class BleAdvertiseStep : IStep<BleAdvertiseStepInput, BleAdvertiseStepOutput> {
                 })
             }
         }
+        // 为启动结果尚未到达，任务就已结束的情况兜底
         job.invokeOnCompletion {
             started.complete(StepError.BleAdvertiseFailed)
         }
@@ -80,54 +88,32 @@ class BleAdvertiseStep : IStep<BleAdvertiseStepInput, BleAdvertiseStepOutput> {
     }
 
     /**
-     * 在页面主线程注册类型广播及携带名称的扫描响应，并在任务结束时释放。
+     * 在广播任务存续期间收集状态，仅将首次启动结果交付给步骤等待方。
+     * @param states 本次广播的只读状态流。
+     * @param started 交付首次广播启动结果的等待对象。
+     * @return 无返回值（Unit）。
      */
-    @SuppressLint("MissingPermission")
-    private suspend fun advertise(input: BleAdvertiseStepInput, started: CompletableDeferred<StepError>) {
-        // 广播器可能因设备不支持外设模式或蓝牙未开启而不可用。
-        val advertiser = input.activity.getSystemService(BluetoothManager::class.java)?.adapter?.bluetoothLeAdvertiser
-        if (advertiser == null) {
-            WLog.d(TAG, "BLE 广播器不可用")
-            started.complete(StepError.BleAdvertiseFailed)
-            return
-        }
-        // 注册与停止使用同一个回调对象。
-        val callback = object : AdvertiseCallback() {
-            /**
-             * 通知步骤当前广播已启动。
-             */
-            override fun onStartSuccess(settingsInEffect: AdvertiseSettings) {
-                started.complete(StepError.NoError)
+    private suspend fun observeStartup(states: StateFlow<BleAdvertiseState>, started: CompletableDeferred<StepError>) {
+        states.collect { state ->
+            when (state) {
+                BleAdvertiseState.Starting -> {
+                    WLog.d(TAG, "等待系统确认广播启动")
+                }
+                BleAdvertiseState.Advertising -> {
+                    started.complete(StepError.NoError)
+                }
+                BleAdvertiseState.Failed, BleAdvertiseState.Stopped -> {
+                    started.complete(StepError.BleAdvertiseFailed)
+                }
             }
-
-            /**
-             * 记录平台错误码并通知步骤启动失败。
-             */
-            override fun onStartFailure(errorCode: Int) {
-                WLog.d(TAG, "系统拒绝启动广播，错误码为 $errorCode")
-                started.complete(StepError.BleAdvertiseFailed)
-            }
-        }
-        // 使用可连接广播，以便后续连接步骤使用发现的设备。
-        val settings = AdvertiseSettings.Builder().setConnectable(true).build()
-        advertiser.startAdvertising(
-            settings,
-            BleDiscoveryProtocol.advertisement(input.uuid),
-            BleDiscoveryProtocol.scanResponse(input.advertisedName),
-            callback
-        )
-        try {
-            awaitCancellation()
-        } catch (e: Exception) {
-            WLog.e(TAG, e)
-            throw e
-        } finally {
-            advertiser.stopAdvertising(callback)
         }
     }
 
     /**
      * 向调用方回填错误与可主动取消的广播任务。
+     * @param output 本步骤产生的结果。
+     * @param oldGlobalParam 承接本次结果的原流程参数。
+     * @return 已回填本步骤结果的全局参数。
      */
     override suspend fun outputToGlobalParam(output: BleAdvertiseStepOutput, oldGlobalParam: StepGlobalParam): StepGlobalParam {
         oldGlobalParam.error = output.error

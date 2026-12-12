@@ -1,9 +1,9 @@
 package com.wellcherish.welldevicecontrol.third.connect.common.step.param
 
 import androidx.activity.ComponentActivity
-import android.bluetooth.le.ScanResult
 import android.os.Build
-import com.wellcherish.welldevicecontrol.third.connect.common.ble.BleDiscoveryProtocol
+import com.wellcherish.welldevicecontrol.third.connect.common.ble.BleScanSnapshot
+import kotlinx.coroutines.flow.StateFlow
 import com.wellcherish.welldevicecontrol.third.connect.common.ble.BlePermissionHelper
 import kotlinx.coroutines.Job
 import java.util.UUID
@@ -33,17 +33,14 @@ data class StepGlobalParam(
     var advertisedName: String = Build.MODEL
 
     /**
-     * 最近一次扫描结果中的显示名称，无结果或广播未携带名称时为空。
+     * 扫描注册成功后交付的只读状态，包含按首次发现顺序排列的设备。
      */
-    val scannedDeviceName: String?
-        get() = scanResult?.let { result ->
-            BleDiscoveryProtocol.displayName(result)
-        }
+    var scanState: StateFlow<BleScanSnapshot>? = null
 
     /**
-     * 最近一次扫描命中的设备，失败时清空。
+     * 当前扫描窗口的任务，点击设备后可主动取消以停止扫描。
      */
-    var scanResult: ScanResult? = null
+    var scanJob: Job? = null
 
     /**
      * 当前页面的广播任务，调用方可取消以停止广播。

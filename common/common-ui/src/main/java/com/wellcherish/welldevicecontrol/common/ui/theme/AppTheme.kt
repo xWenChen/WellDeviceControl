@@ -69,6 +69,7 @@ private val FallbackDarkColorScheme = darkColorScheme(
  * @param darkTheme 是否使用深色配色。
  * @param dynamicColor 是否在支持的系统上使用壁纸动态取色。
  * @param content 使用此主题的界面内容。
+ * @return 无返回值（Unit）。
  */
 @Composable
 fun AppTheme(

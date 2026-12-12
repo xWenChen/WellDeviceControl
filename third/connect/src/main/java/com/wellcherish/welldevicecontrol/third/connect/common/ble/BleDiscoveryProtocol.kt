@@ -34,6 +34,8 @@ internal object BleDiscoveryProtocol {
 
     /**
      * 构造独立的扫描响应，在完整字符边界截短名称，避免超出传统广播限制。
+     * @param name 写入扫描响应的设备显示名称。
+     * @return 含名称服务数据的扫描响应，名称在完整 UTF-8 字符边界截短。
      */
     fun scanResponse(name: String): AdvertiseData {
         // 编码器写满时会保留最后一个无法完整容纳的字符。
@@ -46,6 +48,8 @@ internal object BleDiscoveryProtocol {
 
     /**
      * 优先读取应用名称字段，其次读取对端广播的蓝牙本地名称。
+     * @param result 系统返回的单条 BLE 扫描记录。
+     * @return 优先返回协议中的名称，其次取广播本地名称，两者均缺失时返回 null。
      */
     fun displayName(result: ScanResult): String? {
         // 系统记录可能同时包含主广播和扫描响应。
@@ -63,6 +67,8 @@ internal object BleDiscoveryProtocol {
 
     /**
      * 构造只包含 UUID 与设备类型的传统广播载荷。
+     * @param uuid 约定的设备 UUID，传空时使用公共 UUID。
+     * @return 携带约定服务标识及设备类型字节的广播数据。
      */
     fun advertisement(uuid: UUID?): AdvertiseData = AdvertiseData.Builder()
         .addServiceData(ParcelUuid(uuid ?: defaultUuid), byteArrayOf(DEVICE_TYPE))
@@ -70,6 +76,8 @@ internal object BleDiscoveryProtocol {
 
     /**
      * 按相同 UUID 与类型字节过滤扫描结果。
+     * @param uuid 约定的设备 UUID，传空时使用公共 UUID。
+     * @return 匹配同一服务标识与设备类型的系统扫描条件。
      */
     fun filter(uuid: UUID?): ScanFilter = ScanFilter.Builder()
         .setServiceData(ParcelUuid(uuid ?: defaultUuid), byteArrayOf(DEVICE_TYPE))

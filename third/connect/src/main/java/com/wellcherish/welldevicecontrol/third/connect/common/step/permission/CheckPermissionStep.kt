@@ -19,6 +19,8 @@ import java.util.UUID
 class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepOutput> {
     /**
      * 将业务页面的授权交互和权限列表传入本次步骤。
+     * @param globalParam 本次连接流程的页面、配置和前序结果。
+     * @return 从当前流程参数提取的步骤输入。
      */
     override suspend fun globalParamToInput(globalParam: StepGlobalParam): CheckPermissionStepInput {
         return CheckPermissionStepInput(
@@ -30,6 +32,8 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
 
     /**
      * 按顺序等待用户确认和系统授权，全部授权时放行后续广播或扫描步骤。
+     * @param input 本步骤执行所需的输入。
+     * @return 权限检查结果；全部获准时 error 为 NoError，取消或拒绝时为失败。
      */
     override suspend fun process(input: CheckPermissionStepInput): CheckPermissionStepOutput {
         WLog.d(TAG, "开始检查连接设备所需权限")
@@ -72,6 +76,12 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
         return output
     }
 
+    /**
+     * 将步骤执行结果写回连接流程。
+     * @param output 本步骤产生的结果。
+     * @param oldGlobalParam 承接本次结果的原流程参数。
+     * @return 已回填本步骤结果的全局参数。
+     */
     override suspend fun outputToGlobalParam(
         output: CheckPermissionStepOutput,
         oldGlobalParam: StepGlobalParam
@@ -82,6 +92,9 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
 
     /**
      * 返回首个未获授权的请求项，只有全部获准时才返回 null。
+     * @param activity 发起系统权限请求的页面。
+     * @param permissions 本次需要申请的权限列表。
+     * @return 首个缺失或未获授权的权限，所有请求项均获准时返回 null。
      */
     private suspend fun requestPermissions(
         activity: ComponentActivity,

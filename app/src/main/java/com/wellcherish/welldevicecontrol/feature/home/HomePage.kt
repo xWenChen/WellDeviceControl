@@ -33,6 +33,7 @@ private const val HOME_TAG = "HomePage"
  * @param title 首页标题栏显示的文字。
  * @param controlText 控制端按钮的标签。
  * @param deviceText 设备端按钮的标签。
+ * @return 无返回值（Unit）。
  */
 @Composable
 fun HomePage(
@@ -72,6 +73,8 @@ fun HomePage(
 
 /**
  * 使用本地主题配色预览首页的角色选择布局。
+ * 无参数。
+ * @return 无返回值（Unit）。
  */
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

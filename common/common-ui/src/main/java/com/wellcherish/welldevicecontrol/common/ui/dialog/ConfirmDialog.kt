@@ -64,6 +64,7 @@ private val ActionButtonSpacing = 8.dp
  * @param isError 为 true 时，确认按钮使用主题中的错误色。
  * @param dismissOnBackPress 是否允许按系统返回键触发关闭请求。
  * @param dismissOnClickOutside 是否允许点击弹窗外部触发关闭请求。
+ * @return 无返回值（Unit）。
  */
 @Composable
 fun ConfirmDialog(
@@ -187,6 +188,8 @@ fun ConfirmDialog(
 
 /**
  * 使用静态文案预览断开相机连接时的确认弹窗。
+ * 无参数。
+ * @return 无返回值（Unit）。
  */
 @Preview(name = "断开相机连接", showBackground = true, widthDp = 360, heightDp = 320)
 @Composable

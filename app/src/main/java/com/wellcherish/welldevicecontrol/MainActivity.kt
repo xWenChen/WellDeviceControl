@@ -18,6 +18,8 @@ import com.wellcherish.welldevicecontrol.third.log.WLog
 class MainActivity : ComponentActivity() {
     /**
      * 初始化主窗口，启用边到边显示，并以首页路由启动导航宿主。
+     * @param savedInstanceState 系统保存的窗口状态，首次创建时为空。
+     * @return 无返回值（Unit）。
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

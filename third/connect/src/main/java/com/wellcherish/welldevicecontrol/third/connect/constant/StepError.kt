@@ -51,5 +51,15 @@ enum class StepError {
                 this[Manifest.permission.ACCESS_FINE_LOCATION] = NoBleLocationPermission
             }
         }
+
+        /**
+         * 判断步骤是否成功。
+         * 无参数。
+         * @receiver 待判断的步骤错误状态。
+         * @return 仅当接收者为 NoError 时返回 true。
+         */
+        fun StepError.isSuccess(): Boolean {
+            return this == StepError.NoError
+        }
     }
 }

@@ -23,6 +23,7 @@ private val RoleButtonBorderWidth = 1.5.dp
  * 使用当前主题的主色系绘制浅底、深色文字和描边的角色按钮。
  * @param text 用于区分目标角色的按钮文字。
  * @param onClick 用户选择该角色时通知首页处理。
+ * @return 无返回值（Unit）。
  */
 @Composable
 internal fun HomeRoleButton(text: String, onClick: () -> Unit) {
@@ -42,6 +43,8 @@ internal fun HomeRoleButton(text: String, onClick: () -> Unit) {
 
 /**
  * 在本地深浅主题下预览角色按钮的文字、填充与轮廓。
+ * 无参数。
+ * @return 无返回值（Unit）。
  */
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

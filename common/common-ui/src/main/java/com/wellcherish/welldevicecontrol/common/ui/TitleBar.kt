@@ -20,6 +20,7 @@ import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
  * 使用主题主色容器绘制居中标题栏，标题和返回箭头使用配套的前景色。
  * @param title 页面标题，空值表示仅显示导航入口。
  * @param onNavigateBack 用户点击返回按钮时执行的页面导航操作。
+ * @return 无返回值（Unit）。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -54,6 +55,8 @@ fun TitleBar(
 
 /**
  * 使用固定主题配色预览顶部栏在浅色和深色界面的表现。
+ * 无参数。
+ * @return 无返回值（Unit）。
  */
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

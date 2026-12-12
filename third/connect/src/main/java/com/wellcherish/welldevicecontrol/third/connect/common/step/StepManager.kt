@@ -34,6 +34,9 @@ object StepManager {
 
     /**
      * 按业务指定的顺序传递全局参数，遇到步骤错误时结束流程。
+     * @param param 包含业务配置与页面的初始参数。
+     * @param stepList 按执行顺序排列的步骤类型。
+     * @return 遇到错误或完成全部步骤后的流程参数；已有任务执行时直接返回传入的参数。
      */
     suspend fun execute(param: StepGlobalParam, stepList: List<ConnectStep>): StepGlobalParam {
         if (!isActive.compareAndSet(false, true)) {
@@ -72,7 +75,11 @@ object StepManager {
 
     /**
      * 在单个步骤的泛型作用域内衔接输入、动作和回填，保持输入输出类型一致。
+     * @receiver 当前流程选中的步骤执行器。
+     * @param I 当前步骤接收的输入类型。
+     * @param O 当前步骤产生的输出类型。
      * @param current 前序步骤已回填的全局参数。
+     * @return 将本步骤的输出回填后交给后续步骤的全局参数。
      */
     private suspend fun <I : IStepInput, O : IStepOutput> IStep<I, O>.execute(
         current: StepGlobalParam

@@ -28,10 +28,20 @@ object Router {
     @Volatile
     private var navController: NavHostController? = null
 
+    /**
+     * 绑定进入组合的导航宿主。
+     * @param controller 由当前导航宿主持有的控制器。
+     * @return 无返回值（Unit）。
+     */
     private fun bindController(controller: NavHostController) {
         navController = controller
     }
 
+    /**
+     * 仅在宿主仍持有该控制器时解除绑定。
+     * @param controller 由当前导航宿主持有的控制器。
+     * @return 无返回值（Unit）。
+     */
     private fun unbindController(controller: NavHostController) {
         if (navController === controller) {
             navController = null
@@ -39,12 +49,22 @@ object Router {
     }
 
     // 应用初始化时调用。
+    /**
+     * 按路由地址登记目的地，相同地址覆盖旧实例。
+     * @param route 要按自身地址注册的页面路由。
+     * @return 无返回值（Unit）。
+     */
     fun registerRoute(route: IRoute) {
         lock.withLock {
             routeMap[route.route] = route
         }
     }
 
+    /**
+     * 安装导航控制器并将已注册页面加入导航图。
+     * @param initRoute 导航图最先展示的目的地。
+     * @return 无返回值（Unit）。
+     */
     @Composable
     fun WDCNavHost(initRoute: IRoute) {
         val navController = rememberNavController()
@@ -68,6 +88,11 @@ object Router {
         }
     }
 
+    /**
+     * 按已注册的路由地址请求跳转。
+     * @param route 已注册的目的地地址，允许为空。
+     * @return 找到目标并已发起导航时为 true，地址为空、未注册或控制器不可用时为 false。
+     */
     @Composable
     fun go(route: String?): Boolean {
         route ?: return false
@@ -76,6 +101,11 @@ object Router {
         return true
     }
 
+    /**
+     * 请求跳转到指定目的地。
+     * @param route 目标路由实例。
+     * @return 已向控制器发起导航时为 true，未提供目标或控制器不可用时为 false。
+     */
     @Composable
     fun go(route: IRoute?): Boolean {
         route ?: return false
