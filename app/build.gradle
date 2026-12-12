@@ -25,10 +25,17 @@ android {
     }
 
     buildTypes {
+        debug {
+            minifyEnabled false
+        }
         release {
-            optimization {
-                enable false
-            }
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+        // 灰度包复用发布配置和库的 release 变体，启用 R8 压缩与混淆。
+        gray {
+            initWith release
+            matchingFallbacks = ['release']
         }
     }
     compileOptions {

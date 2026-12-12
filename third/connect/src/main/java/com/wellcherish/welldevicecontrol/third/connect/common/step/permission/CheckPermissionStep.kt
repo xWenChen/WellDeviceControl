@@ -29,7 +29,7 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
     }
 
     /**
-     * 按顺序等待用户确认和系统授权，并回报首个仍缺失的权限。
+     * 按顺序等待用户确认和系统授权，全部授权时放行后续广播或扫描步骤。
      */
     override suspend fun process(input: CheckPermissionStepInput): CheckPermissionStepOutput {
         WLog.d(TAG, "开始检查连接设备所需权限")
@@ -57,7 +57,11 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
             WLog.d(TAG, "用户确认，开始申请缺失权限")
             // 系统结果中缺席或未获准的第一项决定步骤错误。
             val denied = requestPermissions(input.activity, missionList)
-            output.error = StepError.permissionErrorMap[denied] ?: StepError.PermissionDenied
+            output.error = if (denied == null) {
+                StepError.NoError
+            } else {
+                StepError.permissionErrorMap[denied] ?: StepError.PermissionDenied
+            }
         } catch (e: Exception) {
             WLog.e(TAG, e)
             if (e is CancellationException) {
@@ -112,6 +116,9 @@ class CheckPermissionStep : IStep<CheckPermissionStepInput, CheckPermissionStepO
                 return@withContext permissions.firstOrNull { permission ->
                     grants[permission] != true
                 }
+            } catch (e: Exception) {
+                WLog.e(TAG, e)
+                throw e
             } finally {
                 activity.lifecycle.removeObserver(observer)
                 launcher.unregister()

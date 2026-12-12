@@ -8,8 +8,28 @@ enum class StepError {
     NoError,
     // step类型找不到
     NotFoundStep,
+    /**
+     * 步骤未能正常交付结果。
+     */
+    StepFailed,
     // Android 12+, ble 扫描权限未开启。
     NoBleScanPermission,
+    /**
+     * 设备端未获准发布 BLE 广播。
+     */
+    NoBleAdvertisePermission,
+    /**
+     * 广播器不可用或系统拒绝启动。
+     */
+    BleAdvertiseFailed,
+    /**
+     * 扫描器不可用或扫描失败。
+     */
+    BleScanFailed,
+    /**
+     * 在发现时限内没有收到目标广播。
+     */
+    BleDeviceNotFound,
     // Android 12+, ble 连接权限未开启。
     NoBleConnectPermission,
     // Android 12 以下，ble 权限未给到。
@@ -25,6 +45,7 @@ enum class StepError {
         val permissionErrorMap = buildMap {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 this[Manifest.permission.BLUETOOTH_SCAN] = NoBleScanPermission
+                this[Manifest.permission.BLUETOOTH_ADVERTISE] = NoBleAdvertisePermission
                 this[Manifest.permission.BLUETOOTH_CONNECT] = NoBleConnectPermission
             } else {
                 this[Manifest.permission.ACCESS_FINE_LOCATION] = NoBleLocationPermission

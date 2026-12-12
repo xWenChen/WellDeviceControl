@@ -25,8 +25,8 @@
 
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
-    <!-- 仅当 App 需要作为外设向外广播 BLE 数据时才需要 -->
-    <!-- <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" /> -->
+    <!-- Android 12 起，设备端需要运行时授权才能发送 BLE 广播。 -->
+    <uses-permission android:name="android.permission.BLUETOOTH_ADVERTISE" />
 
     <!-- 若 App 仅在支持 BLE 的设备上安装，可声明（设 required="false" 可兼容部分非 BLE 设备） -->
     <uses-feature

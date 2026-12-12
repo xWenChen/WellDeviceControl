@@ -1,6 +1,7 @@
 package com.wellcherish.welldevicecontrol.third.connect.common.step
 
 import com.wellcherish.welldevicecontrol.third.connect.common.step.blescan.BleScanStep
+import com.wellcherish.welldevicecontrol.third.connect.common.step.bleadvertise.BleAdvertiseStep
 import com.wellcherish.welldevicecontrol.third.connect.constant.StepError
 import com.wellcherish.welldevicecontrol.third.connect.common.step.param.IStepInput
 import com.wellcherish.welldevicecontrol.third.connect.common.step.param.IStepOutput
@@ -22,13 +23,17 @@ object StepManager {
 
     private val isActive = AtomicBoolean(false)
 
+    /**
+     * 将业务步骤映射到对应的权限、广播或扫描执行器。
+     */
     private val stepMap = buildMap {
         this[ConnectStep.CheckPermission] = CheckPermissionStep()
         this[ConnectStep.StartBleScan] = BleScanStep()
+        this[ConnectStep.StartBleAdvertise] = BleAdvertiseStep()
     }
 
     /**
-     * 保留原有执行入口，适用于只关注步骤动作的调用方。
+     * 按业务指定的顺序传递全局参数，遇到步骤错误时结束流程。
      */
     suspend fun execute(param: StepGlobalParam, stepList: List<ConnectStep>): StepGlobalParam {
         if (!isActive.compareAndSet(false, true)) {
@@ -38,8 +43,9 @@ object StepManager {
         WLog.d(TAG, "开始执行步骤：${stepList.joinToString()}")
         // 当前参数只属于本次调用，每一步成功回填后才替换。
         var current = param
-        for (stepType in stepList) {
-            try {
+        try {
+            for (stepType in stepList) {
+                // 从注册表中解析本次需要执行的步骤。
                 val step = stepMap[stepType]
                 if (step == null) {
                     WLog.d(TAG, "步骤类型错误，找不到执行器。$stepType")
@@ -50,14 +56,15 @@ object StepManager {
                 if (current.error != StepError.NoError) {
                     break
                 }
-            } catch (e: Exception) {
-                WLog.e(TAG, e)
-                if (e is CancellationException) {
-                    throw e
-                }
-            } finally {
-                isActive.set(false)
             }
+        } catch (e: Exception) {
+            WLog.e(TAG, e)
+            if (e is CancellationException) {
+                throw e
+            }
+            current.error = StepError.StepFailed
+        } finally {
+            isActive.set(false)
         }
         WLog.d(TAG, "步骤流程执行完成")
         return current
