@@ -1,4 +1,4 @@
-package com.wellcherish.welldevicecontrol.third.connect.ble
+package com.wellcherish.welldevicecontrol.third.connect.common.ble
 
 import android.Manifest
 import android.app.Activity
@@ -19,7 +19,7 @@ import kotlinx.coroutines.flow.callbackFlow
 /**
  * 查询本机蓝牙状态、发起系统开启请求并发现附近的 BLE 设备。
  */
-object BleService {
+object BleUtils {
 
     /**
      * 标识 BLE 扫描生命周期日志。
