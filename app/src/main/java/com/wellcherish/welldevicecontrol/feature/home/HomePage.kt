@@ -16,7 +16,9 @@ import androidx.compose.ui.unit.dp
 import com.wellcherish.welldevicecontrol.R
 import com.wellcherish.welldevicecontrol.common.ui.TitleBar
 import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
+import com.wellcherish.welldevicecontrol.feature.connect.route.ConnectRoute
 import com.wellcherish.welldevicecontrol.third.log.WLog
+import com.wellcherish.welldevicecontrol.utils.findNavHostController
 
 /**
  * 首页角色按钮之间以及内容区边缘的留白。
@@ -29,18 +31,20 @@ private val HomeSpacing = 16.dp
 private const val HOME_TAG = "HomePage"
 
 /**
- * 在首页内容区中央提供控制端和设备端两个角色入口。
+ * 展示首页角色入口，选择控制端时打开连接弹层。
  * @param title 首页标题栏显示的文字。
  * @param controlText 控制端按钮的标签。
  * @param deviceText 设备端按钮的标签。
- * @return 无返回值（Unit）。
+ * @return 无返回值（Unit），展示首页并处理角色选择。
  */
 @Composable
 fun HomePage(
     title: String = stringResource(R.string.home),
     controlText: String = stringResource(R.string.home_controller),
-    deviceText: String = stringResource(R.string.home_device)
+    deviceText: String = stringResource(R.string.home_device),
 ) {
+
+    val controller = findNavHostController()
     // 首页背景和内容随当前主题变化。
     val colorScheme = MaterialTheme.colorScheme
     Scaffold(
@@ -63,6 +67,14 @@ fun HomePage(
         ) {
             HomeRoleButton(controlText) {
                 WLog.i(HOME_TAG, "用户选择控制端")
+                if (controller == null) {
+                    WLog.d(HOME_TAG, "首页预览跳过连接弹层导航")
+                    return@HomeRoleButton
+                }
+                controller.navigate(ConnectRoute) {
+                    launchSingleTop = true
+                }
+                WLog.i(HOME_TAG, "已发起连接弹层导航")
             }
             HomeRoleButton(deviceText) {
                 WLog.i(HOME_TAG, "用户选择设备端")
@@ -72,9 +84,9 @@ fun HomePage(
 }
 
 /**
- * 使用本地主题配色预览首页的角色选择布局。
+ * 使用本地文案预览首页，无需应用导航图。
  * 无参数。
- * @return 无返回值（Unit）。
+ * @return 无返回值（Unit），展示首页的日间和夜间预览。
  */
 @Preview(showBackground = true)
 @Preview(showBackground = true, uiMode = Configuration.UI_MODE_NIGHT_YES)

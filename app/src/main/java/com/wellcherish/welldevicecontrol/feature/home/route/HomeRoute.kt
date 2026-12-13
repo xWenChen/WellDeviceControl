@@ -32,13 +32,14 @@ object HomeRoute : IRoute {
     }
 
     /**
-     * 向导航图注册该路由的页面。
+     * 将首页注册为导航目的地。
      * @param builder 用于注册目的地的导航图构建器。
-     * @return 无返回值（Unit）。
+     * @return 无返回值（Unit），完成首页注册。
      */
     override fun page(builder: NavGraphBuilder) {
         builder.composable<HomeRoute> {
             HomePage()
         }
     }
+
 }
