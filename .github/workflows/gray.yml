@@ -1,0 +1,99 @@
+name: 构建 Gray APK
+
+on:
+  push:
+    # 如需仅在 master 分支推送时触发，将下一行替换为下方两行注释中的配置。
+    branches: ['**']
+    # branches:
+    #   - master
+  # 工作流进入默认分支后，有写权限的用户可在 Actions 页面手动运行。
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gray:
+    runs-on: ubuntu-24.04
+    env:
+      # SDK 安装与签名步骤使用相同版本的 Android 构建工具。
+      BUILD_TOOLS_VERSION: '36.0.0'
+    ##    git push
+    #    ↓
+    #    GitHub Actions
+    #    ↓
+    #    执行 assembleGray
+    #    ↓
+    #    生成未签名的 Gray APK
+    #    ↓
+    #    从 GitHub Secrets 获取固定签名
+    #    ↓
+    #    使用 apksigner 签名
+    #    ↓
+    #    校验 APK 签名
+    #    ↓
+    #    清理临时签名文件
+    #    ↓
+    #    上传最终 APK
+    steps:
+      - name: 检出推送的代码
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: 配置 JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: 准备 Android SDK
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" "build-tools;$BUILD_TOOLS_VERSION"
+
+      - name: 编译未签名的灰度包
+        id: gray_apk
+        shell: bash
+        run: |
+          # 以 Gradle 启动前的北京时间作为本次构建的时间戳。
+          timestamp=$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)
+          echo "开始构建 Gray APK，构建时间为 $timestamp"
+          bash ./gradlew :app:assembleGray --no-daemon
+
+          # 仅将最终签名包的目标路径传给后续步骤。
+          echo "path=$RUNNER_TEMP/WellDeviceControl-gray-$timestamp.apk" >> "$GITHUB_OUTPUT"
+
+      - name: 使用固定 Gray 测试证书签名并校验
+        shell: bash
+        env:
+          # 单密钥 PKCS12，私钥与密钥库共用密码，仅在签名步骤注入。
+          GRAY_KEYSTORE_BASE64: ${{ secrets.GRAY_KEYSTORE_BASE64 }}
+          GRAY_KEYSTORE_PASSWORD: ${{ secrets.GRAY_KEYSTORE_PASSWORD }}
+          APK_PATH: ${{ steps.gray_apk.outputs.path }}
+        run: |
+          set -eu
+          : "${GRAY_KEYSTORE_BASE64:?请配置 GRAY_KEYSTORE_BASE64}"
+          : "${GRAY_KEYSTORE_PASSWORD:?请配置 GRAY_KEYSTORE_PASSWORD}"
+          # 仅当前用户可访问临时密钥库，正常退出及签名失败时均清理。
+          umask 077
+          keystore=$(mktemp "$RUNNER_TEMP/gray.XXXXXXXX")
+          trap 'rm -f -- "$keystore"' EXIT
+          printf '%s' "$GRAY_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+          unset GRAY_KEYSTORE_BASE64
+
+          # 使用 SDK 工具签名，密码只从环境变量读取。
+          signer="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
+          "$signer" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gray \
+            --ks-pass env:GRAY_KEYSTORE_PASSWORD --key-pass env:GRAY_KEYSTORE_PASSWORD \
+            --out "$APK_PATH" app/build/outputs/apk/gray/app-gray-unsigned.apk
+          unset GRAY_KEYSTORE_PASSWORD
+          "$signer" verify "$APK_PATH"
+          echo "Gray APK 签名校验通过，已生成 ${APK_PATH##*/}"
+
+      - name: 上传可直接下载的 APK
+        uses: actions/upload-artifact@v7
+        with:
+          path: ${{ steps.gray_apk.outputs.path }}
+          archive: false
+          if-no-files-found: error
