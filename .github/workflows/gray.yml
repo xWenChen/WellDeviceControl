@@ -12,57 +12,166 @@ on:
 permissions:
   contents: read
 
+# 编译和签名使用同一版 Build Tools，版本独立于 Android 平台。
+env:
+  BUILD_TOOLS_VERSION: '36.0.0'
+
 jobs:
-  gray:
+  prepare:
+    name: 配置编译环境
     runs-on: ubuntu-24.04
-    env:
-      # SDK 安装与签名步骤使用相同版本的 Android 构建工具。
-      BUILD_TOOLS_VERSION: '36.0.0'
-    ##    git push
-    #    ↓
-    #    GitHub Actions
-    #    ↓
-    #    执行 assembleGray
-    #    ↓
-    #    生成未签名的 Gray APK
-    #    ↓
-    #    从 GitHub Secrets 获取固定签名
-    #    ↓
-    #    使用 apksigner 签名
-    #    ↓
-    #    校验 APK 签名
-    #    ↓
-    #    清理临时签名文件
-    #    ↓
-    #    上传最终 APK
+    outputs:
+      # 让下游运行器复用本次提交指定的 Gradle JVM 和 Android 平台。
+      java_version: ${{ steps.versions.outputs.java_version }}
+      android_platform: ${{ steps.versions.outputs.android_platform }}
+      # 编译作业按产物 ID 获取本次检出的源码快照。
+      source_id: ${{ steps.source.outputs.artifact-id }}
     steps:
-      - name: 检出推送的代码
+      - name: 检出本次构建的代码
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - name: 配置 JDK 17
+      - name: 读取项目编译版本
+        id: versions
+        shell: bash
+        run: |
+          echo "正在读取 Gradle JVM 和 Android 编译平台配置"
+          # Gradle 运行时使用 toolchainVersion，源码兼容级别由项目单独管理。
+          java_version=$(sed -nE 's/^[[:space:]]*toolchainVersion[[:space:]]*=[[:space:]]*([0-9]+)[[:space:]]*$/\1/p' gradle/gradle-daemon-jvm.properties)
+          # 主版本与次版本对应各模块 compileSdk 中的 release 和 minorApiLevel。
+          major=$(sed -nE 's/^[[:space:]]*compileSdk[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*,?[[:space:]]*$/\1/p' gradle/config.gradle)
+          minor=$(sed -nE 's/^[[:space:]]*compileSdkMinor[[:space:]]*:[[:space:]]*([0-9]+)[[:space:]]*,?[[:space:]]*$/\1/p' gradle/config.gradle)
+          if [[ ! "$java_version" =~ ^[0-9]+$ ]]; then
+            echo "::error::无法确定唯一的 toolchainVersion，请检查 gradle/gradle-daemon-jvm.properties"
+            exit 1
+          fi
+          if [[ ! "$major" =~ ^[0-9]+$ || ! "$minor" =~ ^[0-9]+$ ]]; then
+            echo "::error::无法确定唯一的 compileSdk 和 compileSdkMinor，请检查 gradle/config.gradle"
+            exit 1
+          fi
+          # SDK 管理器和平台缓存共用完整的平台目录名。
+          platform="android-$major.$minor"
+          echo "JDK $java_version，Android 平台 $platform，Gradle 由项目 Wrapper 提供"
+          echo "java_version=$java_version" >> "$GITHUB_OUTPUT"
+          echo "android_platform=$platform" >> "$GITHUB_OUTPUT"
+          echo "JDK_VERSION=$java_version" >> "$GITHUB_ENV"
+          echo "ANDROID_PLATFORM=$platform" >> "$GITHUB_ENV"
+
+      - &setup_java
+        name: 配置项目指定的 JDK
         uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: ${{ env.JDK_VERSION }}
+
+      # 缓存编译平台供下一台运行器使用，缓存不可用时由 SDK 管理器补齐。
+      - &sdk_path
+        name: 记录运行器的 Android SDK 路径
+        run: echo "SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
+
+      - &platform_cache
+        name: 恢复 Android 编译平台
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.SDK_ROOT }}/platforms/${{ env.ANDROID_PLATFORM }}
+          key: ubuntu-24.04-${{ env.ANDROID_PLATFORM }}
+
+      - &setup_sdk
+        name: 安装并检查 Android SDK
+        shell: bash
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;$ANDROID_PLATFORM" "build-tools;$BUILD_TOOLS_VERSION"
+          test -f "$ANDROID_HOME/platforms/$ANDROID_PLATFORM/android.jar"
+          test -x "$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/aapt2"
+
+      - name: 打包当前提交的源码
+        # 只归档已提交的文件，保留文件权限，不包含 .git 和运行器生成的文件。
+        run: git archive --format=tar --output="$RUNNER_TEMP/source.tar" HEAD
+
+      - name: 传递源码快照
+        id: source
+        uses: actions/upload-artifact@v7
+        with:
+          name: intermediate-source-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/source.tar
+          retention-days: 1
+          if-no-files-found: error
+
+  build:
+    name: 编译 APK
+    needs: prepare
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_PLATFORM: ${{ needs.prepare.outputs.android_platform }}
+    outputs:
+      # 签名作业沿用编译时的 JDK，无需再次检出项目。
+      java_version: ${{ needs.prepare.outputs.java_version }}
+      # 跨作业传递文件名和产物标识，避免依赖上一台运行器的本地路径。
+      filename: ${{ steps.gray_apk.outputs.filename }}
+      unsigned_id: ${{ steps.unsigned.outputs.artifact-id }}
+    steps:
+      - name: 下载配置阶段的源码快照
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.prepare.outputs.source_id }}
+          path: ${{ runner.temp }}/source
+          merge-multiple: true
+
+      - name: 将源码还原到编译目录
+        run: tar -xf "$RUNNER_TEMP/source/source.tar" -C "$GITHUB_WORKSPACE"
+
+      - name: 配置项目指定的 JDK 和 Gradle 缓存
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: ${{ needs.prepare.outputs.java_version }}
           cache: gradle
 
-      - name: 准备 Android SDK
-        run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36.1" "build-tools;$BUILD_TOOLS_VERSION"
+      - *sdk_path
+      - *platform_cache
+      - *setup_sdk
 
       - name: 编译未签名的灰度包
         id: gray_apk
         shell: bash
         run: |
-          # 以 Gradle 启动前的北京时间作为本次构建的时间戳。
+          # 使用编译开始时的北京时间命名最终 APK。
           timestamp=$(TZ=Asia/Shanghai date +%Y%m%d%H%M%S)
           echo "开始构建 Gray APK，构建时间为 $timestamp"
+          echo "filename=WellDeviceControl-gray-$timestamp.apk" >> "$GITHUB_OUTPUT"
           bash ./gradlew :app:assembleGray --no-daemon
 
-          # 仅将最终签名包的目标路径传给后续步骤。
-          echo "path=$RUNNER_TEMP/WellDeviceControl-gray-$timestamp.apk" >> "$GITHUB_OUTPUT"
+      - name: 传递未签名 APK
+        id: unsigned
+        uses: actions/upload-artifact@v7
+        with:
+          name: intermediate-unsigned-${{ github.run_attempt }}
+          path: app/build/outputs/apk/gray/app-gray-unsigned.apk
+          retention-days: 1
+          if-no-files-found: error
+
+  sign:
+    name: 签名并发布 APK
+    needs: build
+    runs-on: ubuntu-24.04
+    env:
+      JDK_VERSION: ${{ needs.build.outputs.java_version }}
+    outputs:
+      # 仅传递通过签名校验的中间产物标识。
+      signed_id: ${{ steps.signed.outputs.artifact-id }}
+    steps:
+      - *setup_java
+      - name: 准备签名工具
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;$BUILD_TOOLS_VERSION"
+
+      - name: 下载本次编译的 APK
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.build.outputs.unsigned_id }}
+          path: input
+          merge-multiple: true
 
       - name: 使用固定 Gray 测试证书签名并校验
         shell: bash
@@ -70,7 +179,7 @@ jobs:
           # 单密钥 PKCS12，私钥与密钥库共用密码，仅在签名步骤注入。
           GRAY_KEYSTORE_BASE64: ${{ secrets.GRAY_KEYSTORE_BASE64 }}
           GRAY_KEYSTORE_PASSWORD: ${{ secrets.GRAY_KEYSTORE_PASSWORD }}
-          APK_PATH: ${{ steps.gray_apk.outputs.path }}
+          APK_PATH: ${{ needs.build.outputs.filename }}
         run: |
           set -eu
           : "${GRAY_KEYSTORE_BASE64:?请配置 GRAY_KEYSTORE_BASE64}"
@@ -86,14 +195,35 @@ jobs:
           signer="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION/apksigner"
           "$signer" sign --ks "$keystore" --ks-type PKCS12 --ks-key-alias gray \
             --ks-pass env:GRAY_KEYSTORE_PASSWORD --key-pass env:GRAY_KEYSTORE_PASSWORD \
-            --out "$APK_PATH" app/build/outputs/apk/gray/app-gray-unsigned.apk
+            --out "$APK_PATH" input/app-gray-unsigned.apk
           unset GRAY_KEYSTORE_PASSWORD
           "$signer" verify "$APK_PATH"
           echo "Gray APK 签名校验通过，已生成 ${APK_PATH##*/}"
 
+      - name: 发布已校验的签名包供上传作业使用
+        id: signed
+        uses: actions/upload-artifact@v7
+        with:
+          name: intermediate-signed-${{ github.run_attempt }}
+          path: ${{ needs.build.outputs.filename }}
+          retention-days: 1
+          if-no-files-found: error
+
+  upload:
+    name: 上传最终产物
+    needs: sign
+    runs-on: ubuntu-24.04
+    steps:
+      - name: 下载已校验的签名包
+        uses: actions/download-artifact@v8
+        with:
+          artifact-ids: ${{ needs.sign.outputs.signed_id }}
+          path: final
+          merge-multiple: true
+
       - name: 上传可直接下载的 APK
         uses: actions/upload-artifact@v7
         with:
-          path: ${{ steps.gray_apk.outputs.path }}
+          path: final/WellDeviceControl-gray-*.apk
           archive: false
           if-no-files-found: error
