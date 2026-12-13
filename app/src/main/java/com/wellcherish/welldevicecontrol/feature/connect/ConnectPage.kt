@@ -6,21 +6,22 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
-import androidx.navigation.compose.rememberNavController
 import com.wellcherish.welldevicecontrol.common.ui.theme.AppTheme
-import com.wellcherish.welldevicecontrol.third.router.wellrouter.LocalNavController
+import com.wellcherish.welldevicecontrol.third.log.WLog
+import com.wellcherish.welldevicecontrol.utils.findNavHostController
 
 /**
  * 连接内容尚未接入时，为拖动条下方预留的弹层高度。
  */
 private val ConnectPlaceholderHeight = 96.dp
+
+private const val TAG = "ConnectPage"
 
 /**
  * 以底部操作面板承载后续连接内容。
@@ -33,11 +34,15 @@ fun ConnectPage(
     viewModel: ConnectViewModel = viewModel(),
 ) {
     // 导航宿主负责返回来源页面。
-    val controller = LocalNavController.current
+    val controller = findNavHostController()
     // 记录本面板所属的导航条目，防止关闭动画结束时误退其他页面。
     val entry = LocalViewModelStoreOwner.current as? NavBackStackEntry
     ModalBottomSheet(
         onDismissRequest = {
+            if (controller == null) {
+                WLog.e(TAG, "onDismissRequest, NavHostController null")
+                return@ModalBottomSheet
+            }
             if (entry != null && controller.currentBackStackEntry === entry) {
                 viewModel.onDismissResult(controller.popBackStack())
             } else {
@@ -59,8 +64,6 @@ fun ConnectPage(
 @Composable
 private fun ConnectPagePreview() {
     AppTheme {
-        CompositionLocalProvider(LocalNavController provides rememberNavController()) {
-            ConnectPage()
-        }
+        ConnectPage()
     }
 }

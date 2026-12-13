@@ -3,7 +3,6 @@ navigation = "2.9.7"
 serialization = "1.9.0"
 marsXlog = "1.2.6"
 agp = "9.2.1"
-coreKtx = "1.10.1"
 androidxAnnotation = "1.9.1"
 kotlinxCoroutines = "1.10.2"
 junit = "4.13.2"
@@ -13,7 +12,8 @@ lifecycleRuntimeKtx = "2.6.1"
 activityCompose = "1.8.0"
 kotlin = "2.2.10"
 composeBom = "2026.02.01"
-core = "1.19.1"
+# Core 与 Core KTX 共用兼容 compileSdk 36.1 的版本，避免引入要求 API 37 的依赖。
+core = "1.16.0"
 runtime = "1.13.1"
 
 [libraries]
@@ -24,7 +24,7 @@ androidx-navigation-compose = { module = "androidx.navigation:navigation-compose
 tencent-mars-xlog = { module = "com.tencent.mars:mars-xlog", version.ref = "marsXlog" }
 androidx-annotation = { group = "androidx.annotation", name = "annotation", version.ref = "androidxAnnotation" }
 kotlinx-coroutines-core = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinxCoroutines" }
-androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "core" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
